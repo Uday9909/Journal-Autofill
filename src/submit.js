@@ -66,18 +66,23 @@ function escapeRegExp(value) {
 async function waitForPendingWorklogs(page, timeoutMs) {
   const buttons = page.getByRole('button', { name: /^complete$/i });
   const deadline = Date.now() + timeoutMs;
-  let count = await buttons.count();
 
-  while (count === 0 && Date.now() < deadline) {
-    console.log(`  ⏳ No pending worklog yet; re-checking in ${WORKLOG_POLL_INTERVAL_MS / 1000}s...`);
-    await page.waitForTimeout(WORKLOG_POLL_INTERVAL_MS);
+  for (;;) {
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) return 0;
+
+    // The row renders after the worklogs API responds; a fixed sleep races it.
+    const appeared = await buttons
+      .first()
+      .waitFor({ state: 'visible', timeout: Math.min(WORKLOG_POLL_INTERVAL_MS, remaining) })
+      .then(() => true)
+      .catch(() => false);
+    if (appeared) return buttons.count();
+
+    console.log(`  ⏳ No pending worklog yet; reloading...`);
     await page.reload({ waitUntil: 'domcontentloaded', timeout: PAGE_LOAD_TIMEOUT_MS });
     await page.getByRole('heading', { name: /my worklogs/i }).waitFor({ timeout: PAGE_LOAD_TIMEOUT_MS });
-    await page.waitForTimeout(2000);
-    count = await buttons.count();
   }
-
-  return count;
 }
 
 async function runScheduledSubmission() {
