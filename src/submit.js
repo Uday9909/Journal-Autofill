@@ -139,6 +139,14 @@ async function runScheduledSubmission() {
     const context = await browser.newContext({ storageState: storagePath });
     const page = await context.newPage();
 
+    console.log(`  Browser: ${browser.version()}`);
+    page.on('requestfailed', (req) => {
+      console.log(`  ⚠ request failed: ${req.method()} ${req.url()} — ${req.failure()?.errorText ?? 'unknown'}`);
+    });
+    page.on('response', (res) => {
+      if (res.status() >= 400) console.log(`  ⚠ HTTP ${res.status()}: ${res.url()}`);
+    });
+
     const screenshotsDir = path.resolve('screenshots');
     if (!fs.existsSync(screenshotsDir)) fs.mkdirSync(screenshotsDir, { recursive: true });
     let screenshotIndex = 0;

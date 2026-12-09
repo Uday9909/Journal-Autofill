@@ -6,6 +6,11 @@ on:
     # Kalvium creates the day's worklog ~12:10 IST; run after that, never alongside it.
     - cron: '20 7 * * 1-5'
   workflow_dispatch:
+    inputs:
+      worklog_wait_ms:
+        description: 'How long to wait for a pending worklog (ms)'
+        required: false
+        default: '600000'
 
 jobs:
   submit-journal:
@@ -51,6 +56,7 @@ jobs:
           GH_USERNAME: ${{ secrets.GH_USERNAME }}
           COMMIT_READ_TOKEN: ${{ secrets.COMMIT_READ_TOKEN }}
           TIMEZONE: ${{ secrets.TIMEZONE }}
+          WORKLOG_WAIT_MS: ${{ inputs.worklog_wait_ms || '600000' }}
           STORAGE_STATE_PATH: storageState.json
           DISABLE_SUBMIT: "false"
           DRY_RUN: "false"
