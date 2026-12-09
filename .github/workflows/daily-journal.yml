@@ -37,6 +37,8 @@ jobs:
           fi
           echo "$STORAGE_STATE_BASE64" | tr -d '\r\n' | base64 -d > storageState.json
           echo "storageState.json restored successfully."
+          wc -c storageState.json
+          sha256sum storageState.json
 
       - name: Run Journal Submission Script
         env:
@@ -53,3 +55,10 @@ jobs:
           DISABLE_SUBMIT: "false"
           DRY_RUN: "false"
         run: npm start
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: screenshots/
