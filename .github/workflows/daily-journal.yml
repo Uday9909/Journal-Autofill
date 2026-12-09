@@ -45,10 +45,6 @@ jobs:
           wc -c storageState.json
           sha256sum storageState.json
 
-      - name: Probe Kalvium API reachability
-        run: |
-          curl -sS -o /dev/null -w "student-api HTTP %{http_code} in %{time_total}s\n" --max-time 20 https://student-api.kalvium.community/ || echo "student-api unreachable"
-
       - name: Run Journal Submission Script
         env:
           KALVIUM_URL: ${{ secrets.KALVIUM_URL }}
