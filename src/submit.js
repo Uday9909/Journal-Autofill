@@ -6,6 +6,7 @@ import { generateCommitSummary } from './summarizer.js';
 
 const PAGE_LOAD_TIMEOUT_MS = 45000;
 const ELEMENT_TIMEOUT_MS = 15000;
+const WORKLOG_POLL_INTERVAL_MS = 60000;
 
 /**
  * Checks if today is Sunday in the target timezone.
@@ -56,6 +57,27 @@ export function buildWorklogText({ tasks, challenges, blockers }) {
 
 function escapeRegExp(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/**
+ * Kalvium creates the day's worklog server-side around 12:10 IST. If the job
+ * starts a little early there is nothing to fill yet, so poll until it appears.
+ */
+async function waitForPendingWorklogs(page, timeoutMs) {
+  const buttons = page.getByRole('button', { name: /^complete$/i });
+  const deadline = Date.now() + timeoutMs;
+  let count = await buttons.count();
+
+  while (count === 0 && Date.now() < deadline) {
+    console.log(`  ⏳ No pending worklog yet; re-checking in ${WORKLOG_POLL_INTERVAL_MS / 1000}s...`);
+    await page.waitForTimeout(WORKLOG_POLL_INTERVAL_MS);
+    await page.reload({ waitUntil: 'domcontentloaded', timeout: PAGE_LOAD_TIMEOUT_MS });
+    await page.getByRole('heading', { name: /my worklogs/i }).waitFor({ timeout: PAGE_LOAD_TIMEOUT_MS });
+    await page.waitForTimeout(2000);
+    count = await buttons.count();
+  }
+
+  return count;
 }
 
 async function runScheduledSubmission() {
@@ -147,15 +169,18 @@ async function runScheduledSubmission() {
     // Give the worklog rows a moment to render after the page shell.
     await page.waitForTimeout(2500);
 
-    const completeButtons = page.getByRole('button', { name: /^complete$/i });
-    const pendingBefore = await completeButtons.count();
+    const pendingBefore = await waitForPendingWorklogs(page, config.worklogWaitMs);
 
     if (pendingBefore === 0) {
-      console.log(`No pending worklog found for ${todayLabel}. Nothing to do (already submitted?).`);
       await takeScreenshot('no-pending-worklog');
-      await browser.close();
-      process.exit(0);
+      throw new Error(
+        `No pending worklog appeared for ${todayLabel} after waiting ` +
+          `${Math.round(config.worklogWaitMs / 60000)} min. Nothing was submitted. ` +
+          'Either it was already submitted, or today\'s internship attendance is not marked yet.'
+      );
     }
+
+    const completeButtons = page.getByRole('button', { name: /^complete$/i });
 
     // ponytail: assumes the first pending row is today. The date guard below fails loudly on a backlog.
     await completeButtons.first().click();

@@ -25,6 +25,7 @@ export const config = {
 
   storageStatePath: process.env.STORAGE_STATE_PATH || 'storageState.json',
   timezone: process.env.TIMEZONE || 'Asia/Kolkata',
+  worklogWaitMs: process.env.WORKLOG_WAIT_MS ? Number(process.env.WORKLOG_WAIT_MS) : 600000,
 
   dryRun:
     ['true', '1', 'yes'].includes(String(process.env.DRY_RUN || '').toLowerCase()) ||

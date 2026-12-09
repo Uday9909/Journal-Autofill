@@ -2,8 +2,9 @@ name: Daily Coursework Journal Submission
 
 on:
   schedule:
-    # 12:10 PM IST = 06:40 UTC, Monday–Friday only
-    - cron: '40 6 * * 1-5'
+    # 12:50 PM IST = 07:20 UTC, Monday–Friday only.
+    # Kalvium creates the day's worklog ~12:10 IST; run after that, never alongside it.
+    - cron: '20 7 * * 1-5'
   workflow_dispatch:
 
 jobs:
