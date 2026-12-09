@@ -143,8 +143,12 @@ async function runScheduledSubmission() {
     page.on('requestfailed', (req) => {
       console.log(`  ⚠ request failed: ${req.method()} ${req.url()} — ${req.failure()?.errorText ?? 'unknown'}`);
     });
+    page.on('request', (req) => {
+      if (/kalvium\.com/.test(req.url())) console.log(`  → ${req.method()} ${req.url()}`);
+    });
     page.on('response', (res) => {
-      if (res.status() >= 400) console.log(`  ⚠ HTTP ${res.status()}: ${res.url()}`);
+      if (/kalvium\.com/.test(res.url())) console.log(`  ← ${res.status()} ${res.url()}`);
+      else if (res.status() >= 400) console.log(`  ⚠ HTTP ${res.status()}: ${res.url()}`);
     });
 
     const screenshotsDir = path.resolve('screenshots');
